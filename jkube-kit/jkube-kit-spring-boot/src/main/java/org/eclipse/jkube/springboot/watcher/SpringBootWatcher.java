@@ -17,7 +17,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLClassLoader;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -117,29 +116,8 @@ public class SpringBootWatcher extends BaseWatcher {
 
         final String remoteSecret = validateSpringBootDevtoolsSettings();
 
-        final List<URLClassLoader> classLoaders = new ArrayList<>();
-        ClassLoader pluginClassLoader = getClass().getClassLoader();
-        if (pluginClassLoader instanceof URLClassLoader) {
-            classLoaders.add((URLClassLoader) pluginClassLoader);
-        }
-        try (URLClassLoader projectClassLoader = ClassUtil.createProjectClassLoader(
-                    getContext().getBuildContext().getProject().getCompileClassPathElements(), log)
-        ) {
-            classLoaders.add(projectClassLoader);
-
-            final String devToolsPath = getSpringBootDevToolsJar(getContext().getBuildContext().getProject())
-                  .getCanonicalPath();
-            final String classPath = classLoaders.stream().flatMap(cl -> Stream.of(cl.getURLs())).map(u -> {
-                try {
-                    URI uri = u.toURI();
-                    File file = new File(uri);
-                    return file.getCanonicalPath();
-                } catch (Exception e) {
-                    throw new IllegalStateException("Failed to create classpath: " + e, e);
-                }
-            }).collect(Collectors.joining(File.pathSeparator, "", File.pathSeparator))
-              // Add dev tools to the classpath (the main class is not read from BOOT-INF/lib)
-              .concat(devToolsPath);
+        try {
+            final String classPath = buildRemoteSpringApplicationClassPath();
             RemoteSpringBootDevtoolsCommand command = new RemoteSpringBootDevtoolsCommand(classPath, remoteSecret, url, log);
 
             try {
@@ -149,6 +127,28 @@ public class SpringBootWatcher extends BaseWatcher {
             }
         } catch (IOException e) {
             log.warn("Instructed to use project classpath, but cannot. Continuing build if we can: ", e);
+        }
+    }
+
+    String buildRemoteSpringApplicationClassPath() throws IOException {
+        try (URLClassLoader projectClassLoader = ClassUtil.createProjectClassLoader(
+                getContext().getBuildContext().getProject().getCompileClassPathElements(), log)
+        ) {
+            final String devToolsPath = getSpringBootDevToolsJar(getContext().getBuildContext().getProject())
+                    .getCanonicalPath();
+            return Stream.concat(
+                    Stream.of(projectClassLoader.getURLs()).map(u -> {
+                        try {
+                            URI uri = u.toURI();
+                            File file = new File(uri);
+                            return file.getCanonicalPath();
+                        } catch (Exception e) {
+                            throw new IllegalStateException("Failed to create classpath: " + e, e);
+                        }
+                    }),
+                    // Add dev tools to the classpath (the main class is not read from BOOT-INF/lib)
+                    Stream.of(devToolsPath)
+            ).distinct().collect(Collectors.joining(File.pathSeparator));
         }
     }
 
