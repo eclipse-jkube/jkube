@@ -22,6 +22,7 @@ Usage:
 ```
 
 ### 1.21-SNAPSHOT
+- Fix #3960: Spring Boot DevTools watcher isolates RemoteSpringApplication classpath from plugin classloader to prevent SLF4J version conflicts in Gradle
 * Fix #3978: Spring Boot generator now supports Spring Boot 4.1+ which removed the `layertools` jarmode. The generator automatically detects Spring Boot version and uses the appropriate jarmode: `tools` (with `--launcher --layers --destination . --force` flags) for Spring Boot 4.1+, or `layertools` (with `--destination .`) for earlier versions. Layer extraction now uses `--destination .` to ensure consistent output location across all versions.
 
 ### 1.20.0 (2026-07-21)
