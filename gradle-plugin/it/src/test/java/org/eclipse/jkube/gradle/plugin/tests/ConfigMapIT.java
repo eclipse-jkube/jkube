@@ -34,8 +34,10 @@ class ConfigMapIT {
         .withArguments("build", "k8sResource", "--stacktrace")
         .build();
     // Then
-    ResourceVerify.verifyResourceDescriptors(gradleRunner.resolveDefaultKubernetesResourceFile(),
-        gradleRunner.resolveFile("expected", "kubernetes.yml"));
+    ResourceVerify.verifyResourceDescriptors(
+        ResourceVerify.readFile(gradleRunner.resolveDefaultKubernetesResourceFile()).replace("\\r", ""),
+        ResourceVerify.readFile(gradleRunner.resolveFile("expected", "kubernetes.yml")),
+        false);
     assertThat(result).extracting(BuildResult::getOutput).asString()
         .contains("Running generator spring-boot")
         .contains("jkube-controller: Adding a default Deployment")
@@ -53,8 +55,10 @@ class ConfigMapIT {
         .withArguments("build", "ocResource", "--stacktrace")
         .build();
     // Then
-    ResourceVerify.verifyResourceDescriptors(gradleRunner.resolveDefaultOpenShiftResourceFile(),
-        gradleRunner.resolveFile("expected", "openshift.yml"));
+    ResourceVerify.verifyResourceDescriptors(
+        ResourceVerify.readFile(gradleRunner.resolveDefaultOpenShiftResourceFile()).replace("\\r", ""),
+        ResourceVerify.readFile(gradleRunner.resolveFile("expected", "openshift.yml")),
+        false);
     assertThat(result).extracting(BuildResult::getOutput).asString()
         .contains("Running generator spring-boot")
         .contains("jkube-controller: Adding a default Deployment")
